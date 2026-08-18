@@ -12,7 +12,7 @@
     :root{--ink:#090b0c;--paper:#e8eae3;--panel:#d9dcd4;--muted:#69716e;--accent:#c8ff3d;--preview-font:NeoDunggeunmo,monospace;--page-background:none;--page-bg-color:#bfc3ba;--page-bg-blur:8px;--page-bg-opacity:.7}
     *{box-sizing:border-box}[hidden]{display:none!important}
     html{scroll-behavior:smooth}
-    body{margin:0;position:relative;isolation:isolate;color:var(--ink);background:var(--page-bg-color);font-family:NeoDunggeunmo,monospace}body:before{content:"";position:fixed;inset:-36px;z-index:-1;pointer-events:none;opacity:var(--page-bg-opacity);background-image:var(--page-background);background-position:center;background-size:cover;filter:blur(var(--page-bg-blur));transform:scale(1.04)}.topbar,.workspace,footer{position:relative;z-index:1}
+    body{margin:0;position:relative;isolation:isolate;color:var(--ink);background:var(--page-bg-color);font-family:NeoDunggeunmo,monospace}.topbar,.workspace,footer{position:relative;z-index:1}
     button,input{font:inherit}
     button{cursor:pointer}
     .topbar{height:72px;display:flex;align-items:center;gap:14px;padding:0 3vw;border-bottom:2px solid var(--ink);background:var(--paper)}
@@ -39,6 +39,7 @@
     .palette{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:13px;padding:8px;border:1px inset white;background:#c7cbc2}.palette button{aspect-ratio:1;padding:0;border:2px solid #f4f5ee;outline:1px solid #777;background:var(--swatch)}.palette button.active{outline:2px solid #000;transform:translateY(-1px)}
     .direct{display:grid;grid-template-columns:auto 34px 1fr;align-items:center;gap:7px}.direct input[type=color]{width:34px;height:28px;margin:0;padding:2px}.direct input[type=text]{height:28px;margin:0}.background-color{margin-top:12px}
     .fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px}.fonts button{min-height:36px;padding:4px;border:1px solid #777;background:#e1e3dc;font-size:10px}.fonts button.active{border:2px solid #000;background:var(--accent);box-shadow:2px 2px 0 #000}
+    .template-save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end}.template-save button,.template-row button{min-height:34px;border:1px solid var(--ink);background:#e5e7e0;font:12px NeoDunggeunmo,monospace}.template-save button{padding:0 13px;background:var(--accent)}.template-list{display:grid;gap:6px;margin-top:10px}.template-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:6px;border:1px inset white;background:#c7cbc2}.template-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#252b28;font-size:12px}.template-row button{min-width:54px;padding:0 8px}.template-row button:last-child{color:#fff;background:#963a36}.template-empty{padding:10px;color:#69716d;border:1px dashed #8a918c;font-size:11px;text-align:center}
     .actions{display:grid;grid-template-columns:.7fr 1.3fr;gap:9px;margin-top:15px}.actions button{height:45px;border:2px solid var(--ink);background:#e5e7e0;font-size:10px}.actions button:last-child{background:var(--accent);box-shadow:4px 4px 0 #000}
     .preview-wrap{grid-row:1;width:min(846px,100%);min-width:0;overflow-x:auto;overflow-y:visible}.preview-head{width:846px;display:flex;justify-content:space-between;margin:6px 0 10px;font-size:9px;letter-spacing:.1em}
     .preview{position:sticky;top:14px;width:846px;flex:0 0 846px;isolation:isolate;color:#f5f6f1;background:rgba(7,9,10,.82);font-family:var(--preview-font);-webkit-backdrop-filter:blur(9px) saturate(.82);backdrop-filter:blur(9px) saturate(.82)}
@@ -114,6 +115,11 @@
           <div class="toggle"><span><b>SHOW PROFILE DETAILS</b><small>프리뷰와 PNG에서 표시</small></span><button class="switch on" id="detailsToggle" aria-pressed="true"><i></i></button></div>
           <div id="detailInputs"><label>ABOUT<textarea id="about" maxlength="360"></textarea></label><label>NG<textarea id="ng" maxlength="360"></textarea></label><label>비고<textarea id="note" maxlength="360"></textarea></label></div>
         </fieldset>
+        <fieldset><legend>08 / LOCAL TEMPLATES</legend>
+          <div class="template-save"><label>TEMPLATE NAME<input id="templateName" type="text" maxlength="40" autocomplete="off"></label><button id="templateSave" type="button">SAVE CURRENT</button></div>
+          <p class="help">현재 사진·스티커·색상·텍스트 설정을 이 브라우저에 저장합니다.</p>
+          <div class="template-list" id="templateList"><div class="template-empty">NO SAVED TEMPLATES</div></div>
+        </fieldset>
         <div class="actions"><button id="reset">RESET</button><button id="save">SAVE PNG ↓</button></div>
       </div>
     </aside>
@@ -151,6 +157,14 @@
       const blobToData=blob=>new Promise((resolve,reject)=>{const reader=new FileReader;reader.onload=()=>resolve(String(reader.result||""));reader.onerror=reject;reader.readAsDataURL(blob)});let captureFonts=null;
       function getCaptureFonts(){if(!captureFonts)captureFonts=Promise.all([fetch("https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@1.601/neodgm/neodgm.woff2").then(response=>{if(!response.ok)throw new Error("NeoDunggeunmo font unavailable");return response.blob()}).then(blobToData),fetch("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/PFStardust.woff").then(response=>{if(!response.ok)throw new Error("Stardust font unavailable");return response.blob()}).then(blobToData)]).then(([neo,stardust])=>`@font-face{font-family:NeoDunggeunmo;src:url(${neo}) format('woff2');font-display:block}@font-face{font-family:PfStardust;src:url(${stardust}) format('woff');font-display:block}`);return captureFonts}
       function saveLocal(){try{localStorage.setItem("mainframe-single-v1",JSON.stringify({...state,display:""}))}catch{}}
+      const TEMPLATE_DB="mainframe-template-db-v1",TEMPLATE_STORE="templates";
+      function openTemplateDb(){return new Promise((resolve,reject)=>{const request=indexedDB.open(TEMPLATE_DB,1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(TEMPLATE_STORE))db.createObjectStore(TEMPLATE_STORE,{keyPath:"name"})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("TEMPLATE DB ERROR"))})}
+      async function templatePut(record){const db=await openTemplateDb();return new Promise((resolve,reject)=>{const tx=db.transaction(TEMPLATE_STORE,"readwrite");tx.objectStore(TEMPLATE_STORE).put(record);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error||new Error("TEMPLATE SAVE ERROR"))}})}
+      async function templateAll(){const db=await openTemplateDb();return new Promise((resolve,reject)=>{const request=db.transaction(TEMPLATE_STORE,"readonly").objectStore(TEMPLATE_STORE).getAll();request.onsuccess=()=>{db.close();resolve(request.result.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)))};request.onerror=()=>{db.close();reject(request.error||new Error("TEMPLATE READ ERROR"))}})}
+      async function templateRemove(name){const db=await openTemplateDb();return new Promise((resolve,reject)=>{const tx=db.transaction(TEMPLATE_STORE,"readwrite");tx.objectStore(TEMPLATE_STORE).delete(name);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error||new Error("TEMPLATE DELETE ERROR"))}})}
+      function syncForm(){["name","handle","date","windowTitle","about","ng","note"].forEach(id=>{$(id).value=state[id]||""});["replies","reposts","likes","views"].forEach(id=>{$(id).value=state[id]||"0"});$("dotRange").value=state.dot;$("pixelRange").value=state.pixelSize}
+      async function loadTemplateRecord(record){Object.assign(state,record.data||{});state.display="";if(!Array.isArray(state.stickers))state.stickers=[];if(typeof state.showDetails!=="boolean")state.showDetails=true;selectedSticker=null;syncForm();await processPhoto();render();saveLocal();status("TEMPLATE LOADED / "+record.name)}
+      async function renderTemplateList(){const list=$("templateList");try{const records=await templateAll();list.innerHTML="";if(!records.length){const empty=document.createElement("div");empty.className="template-empty";empty.textContent="NO SAVED TEMPLATES";list.appendChild(empty);return}records.forEach(record=>{const row=document.createElement("div");row.className="template-row";const name=document.createElement("span");name.textContent=record.name;const loadButton=document.createElement("button");loadButton.type="button";loadButton.textContent="LOAD";loadButton.onclick=()=>loadTemplateRecord(record).catch(error=>status("ERROR / "+(error.message||"TEMPLATE LOAD FAILED")));const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="DELETE";deleteButton.onclick=async()=>{try{await templateRemove(record.name);status("TEMPLATE DELETED / "+record.name);await renderTemplateList()}catch(error){status("ERROR / "+(error.message||"TEMPLATE DELETE FAILED"))}};row.append(name,loadButton,deleteButton);list.appendChild(row)})}catch(error){list.innerHTML="";const failed=document.createElement("div");failed.className="template-empty";failed.textContent="TEMPLATE STORAGE UNAVAILABLE";list.appendChild(failed);status("ERROR / "+(error.message||"TEMPLATE STORAGE FAILED"))}}
       function render(){
         document.documentElement.style.setProperty("--accent",state.accent);
         document.documentElement.style.setProperty("--preview-font",fontMap[state.font]);
@@ -207,6 +221,7 @@
       ["name","handle","date","windowTitle"].forEach(id=>$(id).addEventListener("input",e=>{state[id]=id==="handle"?e.target.value.replace(/\s/g,"_"):e.target.value;render();saveLocal()}));
       ["replies","reposts","likes","views"].forEach(id=>$(id).addEventListener("input",e=>{state[id]=clean(e.target.value);e.target.value=state[id];render();saveLocal()}));
       ["about","ng","note"].forEach(id=>$(id).addEventListener("input",e=>{state[id]=e.target.value;render();saveLocal()}));
+      $("templateSave").onclick=async()=>{const name=$("templateName").value.trim();if(!name){status("ENTER TEMPLATE NAME");$("templateName").focus();return}try{const data=JSON.parse(JSON.stringify({...state,display:""}));await templatePut({name,savedAt:Date.now(),data});$("templateName").value="";status("TEMPLATE SAVED / "+name);await renderTemplateList()}catch(error){status("ERROR / "+(error.message||"TEMPLATE SAVE FAILED"))}};
       $("avatarInput").onchange=e=>readFile(e.target.files[0],src=>{state.avatar=src;state.avatarX=0;state.avatarY=0;state.avatarZoom=1;status("AVATAR READY");render();saveLocal();e.target.value=""});
       $("photoInput").onchange=e=>readFile(e.target.files[0],src=>{state.photo=src;state.x=0;state.y=0;state.zoom=1;status("PHOTO READY / DRAG + WHEEL");processPhoto();saveLocal();e.target.value=""});
       $("stickerInput").onchange=e=>readFile(e.target.files[0],src=>{const id="sticker-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);state.stickers.push({id,src,x:50,y:50,size:24,rotation:0,locked:false});selectedSticker=id;status("STICKER READY / DRAG + RESIZE + ROTATE");render();saveLocal();e.target.value=""});
@@ -240,6 +255,7 @@
       $("save").onclick=exportAligned;
       try{const saved=JSON.parse(localStorage.getItem("mainframe-single-v1")||"null");if(saved){Object.assign(state,saved);if(!Array.isArray(state.stickers))state.stickers=[];["name","handle","date","windowTitle","replies","reposts","likes","views","about","ng","note"].forEach(id=>$(id).value=state[id]||(["replies","reposts","likes","views"].includes(id)?"0":""));$("dotRange").value=state.dot;$("pixelRange").value=state.pixelSize;processPhoto();status(state.photo?"PHOTO RESTORED / DRAG + WHEEL":"UPLOAD A PHOTO TO START")}}catch{}
       render();
+      renderTemplateList();
       document.querySelectorAll("img").forEach(img=>img.addEventListener("dragstart",e=>e.preventDefault()));
     })();
   </script>
